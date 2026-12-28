@@ -1,0 +1,872 @@
+```html
+<!DOCTYPE html>
+<html lang="ms-MY">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APPS 200M - Kalkulator & Pelan Trek Balapan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Gaya Cetakan (Print) */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-break {
+                page-break-before: always;
+            }
+            main {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+                padding: 10px !important;
+            }
+            #sec-pelan svg#track-svg {
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: 125mm !important;
+                height: auto !important;
+                margin: 0 auto !important;
+                display: block !important;
+            }
+            svg {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+        }
+        .tab-btn.active {
+            background-color: #1e40af;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(30, 64, 175, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Utama -->
+    <header class="bg-blue-900 text-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-yellow-400 text-blue-900 font-black px-3 py-1.5 rounded-lg text-xl tracking-tight">
+                    200M
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">APPS 200M</h1>
+                    <p class="text-xs sm:text-sm text-blue-200">Sistem Pengiraan & Pelan Trek Balapan Sekolah Rendah (1–8 Lorong)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetDefault()" class="bg-blue-800 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition border border-blue-700">
+                    Set Semula Asal
+                </button>
+                <button onclick="openPrintPreview()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Cetak Pelan & Jadual
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Header Cetakan (Hanya muncul semasa cetak) -->
+    <div class="hidden print-only text-center border-b-2 border-blue-900 pb-3 mb-4 px-4 pt-2">
+        <h1 class="text-2xl font-bold text-blue-900">PELAN & PENGIRAAN TREK BALAPAN 200M (APPS 200M)</h1>
+        <p class="text-sm text-slate-600" id="print-subtitle">Trek Standard Sekolah Rendah | Hak Cipta Oleh Ts. AKBAR @2027</p>
+    </div>
+
+    <!-- Kandungan Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Panel Kawalan / Input Data (Boleh Diedit) -->
+        <section class="card bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Parameter Trek (Boleh Diedit)</h2>
+                    <p class="text-xs text-slate-500">Masukkan ukuran padang anda. Semua rajah, pepenjuru & jadual akan dikira semula secara automatik.</p>
+                </div>
+                <div class="mt-2 sm:mt-0 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200" id="perimeter-badge">
+                    Jarak Lorong 1: 200.00 m
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <!-- Bilangan Lorong -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Bilangan Lorong (1–8)</label>
+                    <select id="numLanes" onchange="calculateAll()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50">
+                        <option value="1">1 Lorong</option>
+                        <option value="2">2 Lorong</option>
+                        <option value="3">3 Lorong</option>
+                        <option value="4" selected>4 Lorong (Standard)</option>
+                        <option value="5">5 Lorong</option>
+                        <option value="6">6 Lorong</option>
+                        <option value="7">7 Lorong</option>
+                        <option value="8">8 Lorong</option>
+                    </select>
+                </div>
+                <!-- Panjang Bahagian Lurus -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Panjang Lurus (m)</label>
+                    <input type="number" step="0.01" id="straightLength" value="40.78" oninput="autoCalcRadiusFromLength()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Jejari Selekoh Dalam (Lorong 1) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jejari Selekoh Dalam (m) <span class="text-[10px] text-emerald-600 font-normal">(Auto)</span></label>
+                    <input type="number" step="0.01" id="innerRadius" value="18.25" oninput="calculateAll()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-emerald-50">
+                </div>
+                <!-- Lebar Lorong -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lebar Lorong (m)</label>
+                    <input type="number" step="0.01" id="laneWidth" value="1.22" oninput="calculateAll()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Pilihan Acara / Zon -->
+                <div class="col-span-2 sm:col-span-1">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Fokus Paparan Acara</label>
+                    <select id="eventMode" onchange="calculateAll()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-yellow-50">
+                        <option value="200m">200m (Starting Block)</option>
+                        <option value="4x200m">4 x 200m (Lari Berganti)</option>
+                        <option value="4x100m" selected>4 x 100m (Zon Baton)</option>
+                        <option value="4x50m">4 x 50m (Zon Baton)</option>
+                        <option value="100m">100m (Lurus dari Kiri)</option>
+                        <option value="80m">80m (Lurus dari Kiri)</option>
+                        <option value="50m">50m (Lurus dari Kiri)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigasi Tab (Untuk memudahkan semakan di skrin) -->
+        <div class="flex flex-wrap gap-2 no-print">
+            <button onclick="switchTab('pelan')" id="tab-pelan" class="tab-btn active px-4 py-2 rounded-xl text-sm font-bold bg-white text-slate-700 border border-slate-200 transition">
+                1. Pelan Trek & Jejari
+            </button>
+            <button onclick="switchTab('pepenjuru')" id="tab-pepenjuru" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-white text-slate-700 border border-slate-200 transition">
+                2. Segi Empat & Pepenjuru
+            </button>
+            <button onclick="switchTab('jadual')" id="tab-jadual" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-white text-slate-700 border border-slate-200 transition">
+                3. Jadual Anjakan & Zon Baton
+            </button>
+        </div>
+
+        <!-- BAHAGIAN 1: PELAN TREK 200M (SVG) -->
+        <section id="sec-pelan" class="card bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-blue-900" id="track-title">Pelan Standard Trek 200m (4 Lorong)</h2>
+                    <p class="text-xs text-slate-500">Memaparkan panjang lurus, jejari setiap lorong, garisan mula/tamat, starting block & zon pertukaran baton.</p>
+                </div>
+                <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md font-medium mt-1 sm:mt-0">
+                    Boleh Dicetak (A4 Landskap Disyorkan)
+                </span>
+            </div>
+
+            <!-- Bekas SVG Trek -->
+            <div class="w-full overflow-x-auto bg-slate-50 rounded-xl border border-slate-200 p-2 sm:p-4 flex justify-center">
+                <svg id="track-svg" viewBox="0 0 900 480" class="w-full max-w-4xl h-auto"></svg>
+            </div>
+
+            <!-- Nota Formula Kiraan -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <h4 class="font-bold text-blue-900 mb-1">Formula Jarak Lorong 1</h4>
+                    <p class="text-slate-700 font-mono" id="formula-l1"></p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <h4 class="font-bold text-amber-900 mb-1">Formula Anjakan Selekoh (Stagger)</h4>
+                    <p class="text-slate-700">Offset Lorong 1 = 0.30 m (atau 0.20 m jika tiada curb). Lorong 2–8 = π × [(n - 1) × W - 0.10 m].</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <h4 class="font-bold text-emerald-900 mb-1">Nota Zon Pertukaran Baton</h4>
+                    <p class="text-slate-700">Zon pertukaran baton standard ialah <b>20m</b> (10m sebelum dan 10m selepas garisan tanda). Ditanda dengan simbol segi tiga/bulatan.</p>
+                </div>
+            </div>
+
+            <!-- Panduan & Kiraan Tempat Mula Secara Realiti -->
+            <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <h4 class="text-sm font-bold text-blue-900 mb-2">📏 Panduan & Kiraan Tempat Mula (Starting Block) Secara Realiti Di Padang</h4>
+                <div id="starting-guide" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                    <!-- Dijana secara automatik oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- BAHAGIAN 2: SEGI EMPAT & PEPENJURU (Untuk Mengukur Di Padang) -->
+        <section id="sec-pepenjuru" class="card bg-white rounded-2xl shadow-sm border border-slate-200 p-5 print-break">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-blue-900">Rajah Segi Empat & Kiraan Pepenjuru (Layout Padang)</h2>
+                    <p class="text-xs text-slate-500">Gunakan ukuran ini untuk menanda 4 bucu segi empat tepat di tengah padang sebelum melukis separuh bulatan selekoh.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                <!-- Rajah SVG Segi Empat -->
+                <div class="lg:col-span-2 bg-slate-50 rounded-xl border border-slate-200 p-3 flex justify-center">
+                    <svg id="rect-svg" viewBox="0 0 650 380" class="w-full max-w-2xl h-auto"></svg>
+                </div>
+
+                <!-- Kotak Dimensi -->
+                <div class="bg-blue-900 text-white rounded-2xl p-5 space-y-3 shadow-md">
+                    <h3 class="text-base font-bold border-b border-blue-700 pb-2 text-yellow-400">Dimensi Utama Padang</h3>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-blue-200">Panjang (Length):</span>
+                        <span class="font-bold font-mono" id="dim-length">40.78 m</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-blue-200">Lebar (Width = 2 × R):</span>
+                        <span class="font-bold font-mono" id="dim-width">36.50 m</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-blue-200">Pepenjuru (Diagonal):</span>
+                        <span class="font-bold font-mono text-yellow-300" id="dim-diagonal">54.73 m</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-blue-200">Jejari Dalam (Offset):</span>
+                        <span class="font-bold font-mono" id="dim-offset">18.25 m</span>
+                    </div>
+                    <div class="pt-2 border-t border-blue-700 text-xs text-blue-200 space-y-1">
+                        <p><b>Panjang Total Kawasan:</b> <span id="dim-total-len" class="text-white font-semibold"></span></p>
+                        <p><b>Lebar Total Kawasan:</b> <span id="dim-total-wid" class="text-white font-semibold"></span></p>
+                        <p class="text-[11px] italic text-blue-300">*Pastikan ruang larian tamat mencukupi di bahagian lurus.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAHAGIAN 3: JADUAL PENGIRAAN LENGKAP & ANJAKAN (BOLEH EDIT) -->
+        <section id="sec-jadual" class="card bg-white rounded-2xl shadow-sm border border-slate-200 p-5 print-break">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-blue-900">Jadual Pengiraan Jejari, Jarak & Anjakan (Stagger)</h2>
+                    <p class="text-xs text-slate-500">Semua angka dalam jadual ini dikira secara automatik dan sel jadual boleh disunting jika anda ingin membuat pelarasan manual sebelum mencetak.</p>
+                </div>
+                <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-semibold">
+                    ✓ Mod Suntingan Aktif (Klik sel untuk edit)
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse border border-slate-300">
+                    <thead>
+                        <tr class="bg-blue-900 text-white text-center">
+                            <th class="border border-blue-800 px-3 py-2.5">Lorong</th>
+                            <th class="border border-blue-800 px-3 py-2.5">Jejari Lukisan (m)</th>
+                            <th class="border border-blue-800 px-3 py-2.5">Jarak 1 Pusingan (m)</th>
+                            <th class="border border-blue-800 px-3 py-2.5 bg-blue-800">Anjakan 1 Selekoh<br><span class="text-[11px] font-normal">(Mula 200m / Zon 1)</span></th>
+                            <th class="border border-blue-800 px-3 py-2.5 bg-indigo-900">Anjakan 2 Selekoh<br><span class="text-[11px] font-normal">(4x100m Penuh)</span></th>
+                            <th class="border border-blue-800 px-3 py-2.5 bg-emerald-800">Anjakan 4x50m<br><span class="text-[11px] font-normal">(Suku Pusingan)</span></th>
+                            <th class="border border-blue-800 px-3 py-2.5 bg-amber-700">Catatan / Zon Baton</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lane-table-body" class="divide-y divide-slate-200 text-center">
+                        <!-- Dijana oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Hak Cipta -->
+    <footer class="bg-slate-900 text-slate-300 text-center py-4 mt-8 text-xs sm:text-sm no-print">
+        <p class="font-semibold tracking-wide">Hak Cipta Oleh <span class="text-yellow-400">Ts. AKBAR @2027</span></p>
+        <p class="text-[11px] text-slate-500 mt-0.5">APPS 200M - Sistem Perancangan Trek & Balapan Sekolah Rendah (ms-MY)</p>
+    </footer>
+
+    <!-- Modal Pratonton Cetakan (Print Preview) -->
+    <div id="print-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 class="text-lg font-bold text-blue-900">Pratonton Cetakan (Print Preview)</h3>
+                <button onclick="closePrintPreview()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+            </div>
+            <div class="text-sm text-slate-600 space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200" id="preview-summary-content">
+                <!-- Ringkasan pratonton -->
+            </div>
+            <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                💡 <b>Tip Cetakan:</b> Pada tetingkap pencetak nanti, sila pilih orientasi <b>Landskap (Landscape)</b> dan tandakan <b>Grafik Latar Belakang (Background graphics)</b> supaya warna lorong dan rajah dicetak dengan jelas.
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closePrintPreview()" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                    Batal
+                </button>
+                <button onclick="executePrint()" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow transition flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Cetak Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Warna lorong untuk kemudahan visual
+        const laneColors = [
+            '#1e40af', // Lorong 1 - Biru
+            '#dc2626', // Lorong 2 - Merah
+            '#059669', // Lorong 3 - Hijau
+            '#d97706', // Lorong 4 - Oren/Amber
+            '#7c3aed', // Lorong 5 - Ungu
+            '#0891b2', // Lorong 6 - Cyan
+            '#be185d', // Lorong 7 - Merah Jambu
+            '#334155'  // Lorong 8 - Kelabu Gelap
+        ];
+
+        // Kira jejari secara automatik apabila Panjang Lurus diubah (sasaran 200m tepat)
+        function autoCalcRadiusFromLength() {
+            const L = parseFloat(document.getElementById('straightLength').value);
+            if (!isNaN(L) && L > 0 && L < 95) {
+                const R = ((200 - (2 * L)) / (2 * Math.PI)) - 0.30;
+                if (R > 0) {
+                    document.getElementById('innerRadius').value = R.toFixed(2);
+                }
+            }
+            calculateAll();
+        }
+
+        // Buka modal pratonton cetakan
+        function openPrintPreview() {
+            const numLanes = document.getElementById('numLanes').value;
+            const L = document.getElementById('straightLength').value;
+            const R = document.getElementById('innerRadius').value;
+            const W = document.getElementById('laneWidth').value;
+            const eventMode = document.getElementById('eventMode').value;
+
+            document.getElementById('preview-summary-content').innerHTML = `
+                <p><b>Tajuk Cetakan:</b> Pelan & Pengiraan Trek Balapan 200M (APPS 200M)</p>
+                <p><b>Bilangan Lorong:</b> ${numLanes} Lorong | <b>Acara:</b> ${eventMode.toUpperCase()}</p>
+                <p><b>Ukuran Utama:</b> Lurus = ${L} m | Jejari Dalam = ${R} m | Lebar Lorong = ${W} m</p>
+                <p><b>Kandungan yang akan dicetak:</b></p>
+                <ul class="list-disc list-inside text-xs space-y-1 ml-2 text-slate-700">
+                    <li>Halaman 1: Pelan Trek 200M, Jejari, Starting Block Bernombor & Panduan Ukuran</li>
+                    <li>Halaman 2: Rajah Segi Empat & Kiraan Pepenjuru (Layout Padang)</li>
+                    <li>Halaman 3: Jadual Lengkap Anjakan (Stagger) & Zon Pertukaran Baton</li>
+                </ul>
+            `;
+            document.getElementById('print-preview-modal').classList.remove('hidden');
+        }
+
+        function closePrintPreview() {
+            document.getElementById('print-preview-modal').classList.add('hidden');
+        }
+
+        function executePrint() {
+            closePrintPreview();
+            setTimeout(() => {
+                window.print();
+            }, 250);
+        }
+
+        // Set semula ke nilai standard gambar rujukan (200m Standard Track)
+        function resetDefault() {
+            document.getElementById('numLanes').value = 4;
+            document.getElementById('straightLength').value = 40.78;
+            document.getElementById('innerRadius').value = 18.25;
+            document.getElementById('laneWidth').value = 1.22;
+            document.getElementById('eventMode').value = '4x100m';
+            calculateAll();
+        }
+
+        // Tukar paparan tab (skrin sahaja; semasa cetak semua akan dipaparkan)
+        function switchTab(tab) {
+            const sections = ['pelan', 'pepenjuru', 'jadual'];
+            sections.forEach(s => {
+                const btn = document.getElementById(`tab-${s}`);
+                const sec = document.getElementById(`sec-${s}`);
+                if (s === tab) {
+                    btn.classList.add('active');
+                    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // Fungsi Utama Pengiraan
+        function calculateAll() {
+            const numLanes = parseInt(document.getElementById('numLanes').value) || 4;
+            const L = parseFloat(document.getElementById('straightLength').value) || 40.78;
+            const R = parseFloat(document.getElementById('innerRadius').value) || 18.25;
+            const W = parseFloat(document.getElementById('laneWidth').value) || 1.22;
+            const eventMode = document.getElementById('eventMode').value;
+
+            // Kiraan geometri asas (Lorong 1 menggunakan garisan larian R + 0.30m)
+            const runR1 = R + 0.30;
+            const lap1 = (2 * L) + (2 * Math.PI * runR1);
+            const widthRect = 2 * R;
+            const diagonal = Math.sqrt((L * L) + (widthRect * widthRect));
+            const totalTrackLen = L + 2 * (R + numLanes * W);
+            const totalTrackWid = 2 * (R + numLanes * W);
+
+            // Kemaskini lencana dan tajuk
+            document.getElementById('perimeter-badge').innerText = `Jarak Lorong 1: ${lap1.toFixed(2)} m`;
+            document.getElementById('track-title').innerText = `Pelan Standard Trek 200m (${numLanes} Lorong) - Acara: ${eventMode.toUpperCase()}`;
+            document.getElementById('print-subtitle').innerText = `Konfigurasi: ${numLanes} Lorong | Lurus: ${L.toFixed(2)}m | Jejari: ${R.toFixed(2)}m | Lebar: ${W.toFixed(2)}m | Hak Cipta Oleh Ts. AKBAR @2027`;
+
+            // Formula info
+            document.getElementById('formula-l1').innerText = `2(${L.toFixed(2)}) + 2π(${R.toFixed(2)} + 0.30) = ${lap1.toFixed(2)} m`;
+
+            // Kemaskini kotak dimensi segi empat
+            document.getElementById('dim-length').innerText = `${L.toFixed(2)} m`;
+            document.getElementById('dim-width').innerText = `${widthRect.toFixed(2)} m`;
+            document.getElementById('dim-diagonal').innerText = `${diagonal.toFixed(2)} m`;
+            document.getElementById('dim-offset').innerText = `${R.toFixed(2)} m`;
+            document.getElementById('dim-total-len').innerText = `${totalTrackLen.toFixed(2)} m`;
+            document.getElementById('dim-total-wid').innerText = `${totalTrackWid.toFixed(2)} m`;
+
+            // Jana Jadual
+            generateTable(numLanes, L, R, W, eventMode);
+
+            // Jana Panduan Tempat Mula
+            generateStartingGuide(numLanes, W, eventMode);
+
+            // Lukis SVG
+            drawTrackSVG(numLanes, L, R, W, eventMode);
+            drawRectSVG(L, widthRect, diagonal, R);
+        }
+
+        // Jana panduan langkah-demi-langkah ukuran tempat mula (Starting Block)
+        function generateStartingGuide(numLanes, W, eventMode) {
+            const container = document.getElementById('starting-guide');
+            container.innerHTML = '';
+            for (let i = 1; i <= numLanes; i++) {
+                const stagger1 = i === 1 ? 0 : Math.PI * ((i - 1) * W - 0.10);
+                const staggerVal = eventMode === '4x100m' ? stagger1 * 2 : (eventMode === '4x50m' ? stagger1 / 2 : stagger1);
+                const color = laneColors[(i - 1) % laneColors.length];
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-lg p-2.5 shadow-sm';
+                card.innerHTML = `
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center" style="background:${color}">${i}</span>
+                        <span class="font-bold text-slate-800">Lorong ${i}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">
+                        ${i === 1 ? 'Ukur tepat di garisan mula selekoh (<b>0.00 m</b>).' : `Ukur ke hadapan mengikut garisan larian sejauh <b class="text-blue-800">${staggerVal.toFixed(2)} m</b> dari garisan asas.`}
+                    </p>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        // Jana Jadual Anjakan (Boleh Diedit)
+        function generateTable(numLanes, L, R, W, eventMode) {
+            const tbody = document.getElementById('lane-table-body');
+            tbody.innerHTML = '';
+
+            for (let i = 1; i <= numLanes; i++) {
+                // Jejari lukisan garis dalam lorong i
+                const rLine = R + (i - 1) * W;
+                // Jejari larian (running line): Lorong 1 (+0.30m), Lorong lain (+0.20m)
+                const rRun = i === 1 ? (R + 0.30) : (rLine + 0.20);
+                const lapDist = (2 * L) + (2 * Math.PI * rRun);
+
+                // Anjakan (Stagger)
+                const stagger1Curve = i === 1 ? 0 : Math.PI * ((i - 1) * W - 0.10);
+                const stagger2Curve = stagger1Curve * 2;
+                const staggerQuarter = stagger1Curve / 2;
+
+                const color = laneColors[(i - 1) % laneColors.length];
+                let note = i === 1 ? 'Tiada Anjakan (Mula Asas)' : `Zon Baton ±10m`;
+                if (eventMode === '200m') {
+                    note = i === 1 ? 'Starting Block (Asas)' : `Starting Block (+${stagger1Curve.toFixed(2)}m)`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="border border-slate-300 px-3 py-2 font-bold" style="color:${color}">Lorong ${i}</td>
+                    <td class="border border-slate-300 px-3 py-2 font-mono" contenteditable="true">${rLine.toFixed(2)}</td>
+                    <td class="border border-slate-300 px-3 py-2 font-mono font-semibold" contenteditable="true">${lapDist.toFixed(2)}</td>
+                    <td class="border border-slate-300 px-3 py-2 font-mono bg-blue-50/60 font-bold text-blue-900" contenteditable="true">${i === 1 ? '—' : stagger1Curve.toFixed(2) + ' m'}</td>
+                    <td class="border border-slate-300 px-3 py-2 font-mono bg-indigo-50/60 font-bold text-indigo-900" contenteditable="true">${i === 1 ? '—' : stagger2Curve.toFixed(2) + ' m'}</td>
+                    <td class="border border-slate-300 px-3 py-2 font-mono bg-emerald-50/60 font-bold text-emerald-900" contenteditable="true">${i === 1 ? '—' : staggerQuarter.toFixed(2) + ' m'}</td>
+                    <td class="border border-slate-300 px-3 py-2 text-xs text-slate-600" contenteditable="true">${note}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // Lukis Rajah Trek 200m (SVG)
+        function drawTrackSVG(numLanes, L, R, W, eventMode) {
+            const svg = document.getElementById('track-svg');
+            const ns = "http://www.w3.org/2000/svg";
+            svg.innerHTML = '';
+
+            // Pusat dan skala supaya sentiasa muat dalam viewBox 900x480
+            const maxOuterR = R + numLanes * W;
+            const totalW_m = L + 2 * maxOuterR;
+            const totalH_m = 2 * maxOuterR;
+            const scaleX = 720 / totalW_m;
+            const scaleY = 330 / totalH_m;
+            const scale = Math.min(scaleX, scaleY);
+
+            const cx = 460;
+            const cy = 248;
+            const halfL_px = (L * scale) / 2;
+            const leftX = cx - halfL_px;
+            const rightX = cx + halfL_px;
+
+            // Fungsi bantu cipta elemen SVG
+            function addEl(tag, attrs) {
+                const el = document.createElementNS(ns, tag);
+                for (let k in attrs) el.setAttribute(k, attrs[k]);
+                svg.appendChild(el);
+                return el;
+            }
+
+            // Latar belakang kawasan hijau dalam trek (padang)
+            const innerR_px = R * scale;
+            addEl('path', {
+                d: `M ${leftX} ${cy - innerR_px} L ${rightX} ${cy - innerR_px} A ${innerR_px} ${innerR_px} 0 0 1 ${rightX} ${cy + innerR_px} L ${leftX} ${cy + innerR_px} A ${innerR_px} ${innerR_px} 0 0 1 ${leftX} ${cy - innerR_px} Z`,
+                fill: '#dcfce7',
+                stroke: 'none'
+            });
+
+            // Lukis setiap lorong dari luar ke dalam
+            for (let i = numLanes; i >= 0; i--) {
+                const r_px = (R + i * W) * scale;
+                const d = `M ${leftX} ${cy - r_px} L ${rightX} ${cy - r_px} A ${r_px} ${r_px} 0 0 1 ${rightX} ${cy + r_px} L ${leftX} ${cy + r_px} A ${r_px} ${r_px} 0 0 1 ${leftX} ${cy - r_px} Z`;
+                addEl('path', {
+                    d: d,
+                    fill: i === 0 ? '#dcfce7' : (i % 2 === 0 ? '#f8fafc' : '#e2e8f0'),
+                    stroke: i === 0 ? '#0f172a' : '#334155',
+                    'stroke-width': i === 0 || i === numLanes ? '2.5' : '1.2'
+                });
+            }
+
+            // Garisan Putus-putus Sempadan Lurus / Selekoh
+            const outerR_px = (R + numLanes * W) * scale;
+            [leftX, rightX].forEach(x => {
+                addEl('line', {
+                    x1: x, y1: cy - outerR_px - 10, x2: x, y2: cy + outerR_px + 10,
+                    stroke: '#dc2626', 'stroke-width': '1.5', 'stroke-dasharray': '6,4'
+                });
+            });
+
+            // Penanda Anak Panah (Marker) untuk Dimensi Keseluruhan
+            const defs = addEl('defs', {});
+            const markerStart = document.createElementNS(ns, 'marker');
+            markerStart.setAttribute('id', 'dimArrowStart');
+            markerStart.setAttribute('markerWidth', '8');
+            markerStart.setAttribute('markerHeight', '8');
+            markerStart.setAttribute('refX', '2');
+            markerStart.setAttribute('refY', '4');
+            markerStart.setAttribute('orient', 'auto');
+            const pStart = document.createElementNS(ns, 'path');
+            pStart.setAttribute('d', 'M8,0 L0,4 L8,8 Z');
+            pStart.setAttribute('fill', '#0f766e');
+            markerStart.appendChild(pStart);
+            defs.appendChild(markerStart);
+
+            const markerEnd = document.createElementNS(ns, 'marker');
+            markerEnd.setAttribute('id', 'dimArrowEnd');
+            markerEnd.setAttribute('markerWidth', '8');
+            markerEnd.setAttribute('markerHeight', '8');
+            markerEnd.setAttribute('refX', '6');
+            markerEnd.setAttribute('refY', '4');
+            markerEnd.setAttribute('orient', 'auto');
+            const pEnd = document.createElementNS(ns, 'path');
+            pEnd.setAttribute('d', 'M0,0 L8,4 L0,8 Z');
+            pEnd.setAttribute('fill', '#0f766e');
+            markerEnd.appendChild(pEnd);
+            defs.appendChild(markerEnd);
+
+            // Anak Panah & Label PANJANG KESELURUHAN (Hujung ke Hujung) di Atas
+            const xMin = leftX - outerR_px;
+            const xMax = rightX + outerR_px;
+            const yTopLine = cy - outerR_px - 34;
+            addEl('line', { x1: xMin, y1: cy - outerR_px, x2: xMin, y2: yTopLine - 8, stroke: '#0f766e', 'stroke-width': '1', 'stroke-dasharray': '3,3' });
+            addEl('line', { x1: xMax, y1: cy - outerR_px, x2: xMax, y2: yTopLine - 8, stroke: '#0f766e', 'stroke-width': '1', 'stroke-dasharray': '3,3' });
+            addEl('line', {
+                x1: xMin + 4, y1: yTopLine, x2: xMax - 4, y2: yTopLine,
+                stroke: '#0f766e', 'stroke-width': '2',
+                'marker-start': 'url(#dimArrowStart)', 'marker-end': 'url(#dimArrowEnd)'
+            });
+            addEl('rect', { x: cx - 108, y: yTopLine - 13, width: 216, height: 22, rx: 6, fill: '#ccfbf1', stroke: '#0f766e', 'stroke-width': '1.2' });
+            const totalLenText = addEl('text', {
+                x: cx, y: yTopLine + 2, 'text-anchor': 'middle', fill: '#115e59', 'font-size': '11.5', 'font-weight': 'bold'
+            });
+            totalLenText.textContent = `Panjang Keseluruhan: ${totalW_m.toFixed(2)} m`;
+
+            // Anak Panah & Label LEBAR KESELURUHAN (Hujung ke Hujung) di Kiri
+            const yMin = cy - outerR_px;
+            const yMax = cy + outerR_px;
+            const xLeftLine = xMin - 32;
+            addEl('line', { x1: xMin, y1: yMin, x2: xLeftLine - 8, y2: yMin, stroke: '#0f766e', 'stroke-width': '1', 'stroke-dasharray': '3,3' });
+            addEl('line', { x1: xMin, y1: yMax, x2: xLeftLine - 8, y2: yMax, stroke: '#0f766e', 'stroke-width': '1', 'stroke-dasharray': '3,3' });
+            addEl('line', {
+                x1: xLeftLine, y1: yMin + 4, x2: xLeftLine, y2: yMax - 4,
+                stroke: '#0f766e', 'stroke-width': '2',
+                'marker-start': 'url(#dimArrowStart)', 'marker-end': 'url(#dimArrowEnd)'
+            });
+            addEl('rect', { x: xLeftLine - 13, y: cy - 75, width: 22, height: 150, rx: 6, fill: '#ccfbf1', stroke: '#0f766e', 'stroke-width': '1.2' });
+            const totalWidText = addEl('text', {
+                x: xLeftLine + 2, y: cy, 'text-anchor': 'middle', fill: '#115e59', 'font-size': '11', 'font-weight': 'bold',
+                transform: `rotate(-90 ${xLeftLine + 2} ${cy})`
+            });
+            totalWidText.textContent = `Lebar: ${totalH_m.toFixed(2)} m`;
+
+            // Garisan Tamat (Finish) di hujung bahagian lurus bawah kanan
+            addEl('line', {
+                x1: rightX, y1: cy + innerR_px, x2: rightX, y2: cy + outerR_px,
+                stroke: '#000000', 'stroke-width': '3.5'
+            });
+            const finText = addEl('text', {
+                x: rightX, y: cy + outerR_px + 26,
+                'text-anchor': 'middle', fill: '#0f172a', 'font-size': '13', 'font-weight': 'bold'
+            });
+            finText.textContent = "★ GARISAN TAMAT / MULA ASAS 200M";
+
+            // Anak Panah & Label Panjang Lurus
+            addEl('line', { x1: leftX, y1: cy - 35, x2: rightX, y2: cy - 35, stroke: '#b91c1c', 'stroke-width': '2' });
+            const lText = addEl('text', {
+                x: cx, y: cy - 42, 'text-anchor': 'middle', fill: '#b91c1c', 'font-size': '15', 'font-weight': 'bold'
+            });
+            lText.textContent = `Lurus: ${L.toFixed(2)} m`;
+
+            // Informasi Tengah Padang
+            addEl('rect', {
+                x: cx - 115, y: cy - 22, width: 230, height: 68, rx: 10,
+                fill: '#ffffff', stroke: '#94a3b8', 'stroke-width': '1.5'
+            });
+            const t1 = addEl('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', fill: '#1e3a8a', 'font-size': '12', 'font-weight': 'bold' });
+            t1.textContent = `TREK 200M (${numLanes} LORONG)`;
+            const t2 = addEl('text', { x: cx, y: cy + 16, 'text-anchor': 'middle', fill: '#334155', 'font-size': '11' });
+            t2.textContent = `Jejari Dalam: ${R.toFixed(2)} m | Lebar: ${W.toFixed(2)} m`;
+            const t3 = addEl('text', { x: cx, y: cy + 33, 'text-anchor': 'middle', fill: '#059669', 'font-size': '11', 'font-weight': 'bold' });
+            t3.textContent = `Acara: ${eventMode.toUpperCase()} (Arah Lawan Jam ↺)`;
+
+            // Label Jejari di Selekoh Kanan
+            for (let i = 0; i <= Math.min(numLanes, 4); i++) {
+                const radVal = (R + i * W).toFixed(2);
+                const angle = -0.35 + (i * 0.25);
+                const rx = rightX + Math.cos(angle) * ((R + i * W) * scale);
+                const ry = cy + Math.sin(angle) * ((R + i * W) * scale);
+                if (i === 0 || i === numLanes || i % 2 === 0) {
+                    addEl('line', { x1: rightX, y1: cy, x2: rx, y2: ry, stroke: '#1e40af', 'stroke-width': '1', 'stroke-dasharray': '3,3' });
+                    const rt = addEl('text', { x: (rightX + rx) / 2, y: (cy + ry) / 2 - 4, fill: '#1e3a8a', 'font-size': '10', 'font-weight': 'bold' });
+                    rt.textContent = `${radVal}m`;
+                }
+            }
+
+            // Fungsi bantu: Dapatkan koordinat (x, y) pada trek berdasarkan jarak dari garisan penamat (rightX, bawah) mengikut arah LAWAN JAM
+            function getPointOnTrack(dist_m, laneIdx) {
+                const r_m = R + (laneIdx - 1) * W + (laneIdx === 1 ? 0.30 : 0.20);
+                const r_px = (R + (laneIdx - 0.5) * W) * scale;
+                const r_in_px = (R + (laneIdx - 1) * W) * scale;
+                const r_out_px = (R + laneIdx * W) * scale;
+                const c_m = Math.PI * r_m; // Panjang 1 selekoh (separuh bulatan)
+                const total_m = 2 * L + 2 * c_m;
+                let d = dist_m % total_m;
+                if (d < 0) d += total_m;
+
+                if (d <= c_m) {
+                    // Selekoh kanan (dari bawah ke atas, lawan jam: sudut +pi/2 ke -pi/2)
+                    const ang = (Math.PI / 2) - (d / r_m);
+                    return {
+                        x: rightX + Math.cos(ang) * r_px, y: cy + Math.sin(ang) * r_px,
+                        x1: rightX + Math.cos(ang) * r_in_px, y1: cy + Math.sin(ang) * r_in_px,
+                        x2: rightX + Math.cos(ang) * r_out_px, y2: cy + Math.sin(ang) * r_out_px
+                    };
+                } else if (d <= c_m + L) {
+                    // Lurus atas (dari kanan ke kiri)
+                    const ld = d - c_m;
+                    const x = rightX - ld * scale;
+                    return {
+                        x: x, y: cy - r_px,
+                        x1: x, y1: cy - r_in_px,
+                        x2: x, y2: cy - r_out_px
+                    };
+                } else if (d <= 2 * c_m + L) {
+                    // Selekoh kiri (dari atas ke bawah, lawan jam: sudut -pi/2 ke -3pi/2)
+                    const cd = d - (c_m + L);
+                    const ang = (-Math.PI / 2) - (cd / r_m);
+                    return {
+                        x: leftX + Math.cos(ang) * r_px, y: cy + Math.sin(ang) * r_px,
+                        x1: leftX + Math.cos(ang) * r_in_px, y1: cy + Math.sin(ang) * r_in_px,
+                        x2: leftX + Math.cos(ang) * r_out_px, y2: cy + Math.sin(ang) * r_out_px
+                    };
+                } else {
+                    // Lurus bawah (dari kiri ke kanan menuju garisan tamat)
+                    const ld = d - (2 * c_m + L);
+                    const x = leftX + ld * scale;
+                    return {
+                        x: x, y: cy + r_px,
+                        x1: x, y1: cy + r_in_px,
+                        x2: x, y2: cy + r_out_px
+                    };
+                }
+            }
+
+            const isSprint = (eventMode === '100m' || eventMode === '80m' || eventMode === '50m');
+
+            if (isSprint) {
+                // Acara pecut lurus (100m, 80m, 50m) bermula dari sebelah KIRI balapan menuju penamat di KANAN
+                const sprintDist = parseFloat(eventMode);
+                const startX = rightX - Math.min(sprintDist, L + 18) * scale;
+                addEl('line', {
+                    x1: startX, y1: cy + innerR_px, x2: startX, y2: cy + outerR_px,
+                    stroke: '#dc2626', 'stroke-width': '3'
+                });
+                for (let i = 1; i <= numLanes; i++) {
+                    const yMid = cy + (R + (i - 0.5) * W) * scale;
+                    addEl('circle', {
+                        cx: startX, cy: yMid, r: 7.5,
+                        fill: laneColors[(i - 1) % laneColors.length], stroke: '#ffffff', 'stroke-width': '1.5'
+                    });
+                    const st = addEl('text', { x: startX, y: yMid + 3, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '9', 'font-weight': 'bold' });
+                    st.textContent = i;
+                }
+                const sLbl = addEl('text', { x: startX, y: cy + outerR_px + 26, 'text-anchor': 'middle', fill: '#dc2626', 'font-size': '11', 'font-weight': 'bold' });
+                sLbl.textContent = `▲ MULA ${eventMode.toUpperCase()} (DARI KIRI)`;
+            } else {
+                // Acara 200m, 4x200m, 4x100m, 4x50m: Semua bermula dari GARISAN PENAMAT 200M (rightX bawah) ke hadapan (lawan jam)
+                for (let i = 1; i <= numLanes; i++) {
+                    const stagger1 = i === 1 ? 0 : Math.PI * ((i - 1) * W - 0.10);
+                    const startDist = (eventMode === '4x100m' || eventMode === '4x200m') ? stagger1 * 2 : (eventMode === '4x50m' ? stagger1 / 2 : stagger1);
+                    const pt = getPointOnTrack(startDist, i);
+
+                    // Garisan Starting Block
+                    addEl('line', {
+                        x1: pt.x1, y1: pt.y1, x2: pt.x2, y2: pt.y2,
+                        stroke: laneColors[(i - 1) % laneColors.length], 'stroke-width': '3'
+                    });
+                    // Lencana nombor Starting Block
+                    addEl('circle', {
+                        cx: pt.x, cy: pt.y, r: 8,
+                        fill: laneColors[(i - 1) % laneColors.length],
+                        stroke: '#ffffff', 'stroke-width': '1.8'
+                    });
+                    const st = addEl('text', {
+                        x: pt.x, y: pt.y + 3.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '9', 'font-weight': 'bold'
+                    });
+                    st.textContent = i;
+
+                    // Lukis Zon Pertukaran Baton (20m: -10m hingga +10m) untuk 4x100m & 4x50m
+                    if (eventMode === '4x100m') {
+                        // Peserta ke-2 menunggu di sekitar 100m (hujung lurus atas / masuk selekoh kiri)
+                        const zPos = startDist + 100;
+                        const z1 = getPointOnTrack(zPos - 10, i);
+                        const z2 = getPointOnTrack(zPos + 10, i);
+                        addEl('line', { x1: z1.x1, y1: z1.y1, x2: z1.x2, y2: z1.y2, stroke: '#f59e0b', 'stroke-width': '2.5' });
+                        addEl('line', { x1: z2.x1, y1: z2.y1, x2: z2.x2, y2: z2.y2, stroke: '#f59e0b', 'stroke-width': '2.5' });
+                        const zm = getPointOnTrack(zPos, i);
+                        addEl('rect', { x: zm.x - 4, y: zm.y - 4, width: 8, height: 8, fill: '#facc15', stroke: '#92400e', 'stroke-width': '1' });
+                    } else if (eventMode === '4x50m') {
+                        // Zon pertukaran setiap 50m (Pelari 2, 3, 4)
+                        [50, 100, 150].forEach(seg => {
+                            const zPos = startDist + seg;
+                            const z1 = getPointOnTrack(zPos - 5, i);
+                            const z2 = getPointOnTrack(zPos + 5, i);
+                            addEl('line', { x1: z1.x1, y1: z1.y1, x2: z1.x2, y2: z1.y2, stroke: '#10b981', 'stroke-width': '2' });
+                            addEl('line', { x1: z2.x1, y1: z2.y1, x2: z2.x2, y2: z2.y2, stroke: '#10b981', 'stroke-width': '2' });
+                        });
+                    }
+                }
+
+                // Label Petunjuk Mula (Start) di hujung selekoh kanan bawah
+                const startLbl = addEl('text', {
+                    x: rightX + 35, y: cy + outerR_px - 2,
+                    'text-anchor': 'start', fill: '#1e40af', 'font-size': '11', 'font-weight': 'bold'
+                });
+                startLbl.textContent = "▲ STARTING BLOCK (1–" + numLanes + ")";
+                if (eventMode === '4x100m' || eventMode === '4x50m') {
+                    const zLbl = addEl('text', {
+                        x: leftX - 10, y: cy - outerR_px - 10,
+                        'text-anchor': 'middle', fill: '#b45309', 'font-size': '11', 'font-weight': 'bold'
+                    });
+                    zLbl.textContent = eventMode === '4x100m' ? "▼ ZON BATON (PESERTA KE-2)" : "▼ ZON BATON 4x50M";
+                }
+            }
+        }
+
+        // Lukis Rajah Segi Empat & Pepenjuru (SVG)
+        function drawRectSVG(L, W, D, R) {
+            const svg = document.getElementById('rect-svg');
+            const ns = "http://www.w3.org/2000/svg";
+            svg.innerHTML = '';
+
+            function addEl(tag, attrs) {
+                const el = document.createElementNS(ns, tag);
+                for (let k in attrs) el.setAttribute(k, attrs[k]);
+                svg.appendChild(el);
+                return el;
+            }
+
+            const x = 110, y = 60, rw = 360, rh = 230;
+
+            // Segi empat tepat utama
+            addEl('rect', {
+                x: x, y: y, width: rw, height: rh,
+                fill: '#f0fdf4', stroke: '#0f172a', 'stroke-width': '3'
+            });
+
+            // Pepenjuru (Diagonal)
+            addEl('line', {
+                x1: x, y1: y + rh, x2: x + rw, y2: y,
+                stroke: '#1e40af', 'stroke-width': '2.5', 'stroke-dasharray': '8,5'
+            });
+
+            // Titik bucu
+            [[x,y], [x+rw,y], [x,y+rh], [x+rw,y+rh]].forEach(pt => {
+                addEl('circle', { cx: pt[0], cy: pt[1], r: 5, fill: '#dc2626' });
+            });
+
+            // Label Panjang (Bawah)
+            const lBadge = addEl('rect', { x: x + rw/2 - 55, y: y + rh + 16, width: 110, height: 28, rx: 6, fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': '1.5' });
+            const lTxt = addEl('text', { x: x + rw/2, y: y + rh + 35, 'text-anchor': 'middle', fill: '#854d0e', 'font-size': '14', 'font-weight': 'bold' });
+            lTxt.textContent = `${L.toFixed(2)} m`;
+
+            // Label Lebar (Kiri)
+            const wBadge = addEl('rect', { x: x - 95, y: y + rh/2 - 14, width: 85, height: 28, rx: 6, fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': '1.5' });
+            const wTxt = addEl('text', { x: x - 52, y: y + rh/2 + 5, 'text-anchor': 'middle', fill: '#854d0e', 'font-size': '14', 'font-weight': 'bold' });
+            wTxt.textContent = `${W.toFixed(2)} m`;
+
+            // Label Pepenjuru (Tengah)
+            const dBadge = addEl('rect', { x: x + rw/2 - 60, y: y + rh/2 - 16, width: 120, height: 32, rx: 8, fill: '#1e40af', stroke: '#ffffff', 'stroke-width': '2' });
+            const dTxt = addEl('text', { x: x + rw/2, y: y + rh/2 + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': 'bold' });
+            dTxt.textContent = `D: ${D.toFixed(2)} m`;
+
+            // Anak Panah & Label Offset / Jejari Selekoh (Kanan)
+            addEl('line', { x1: x + rw, y1: y + rh/2, x2: x + rw + 120, y2: y + rh/2, stroke: '#dc2626', 'stroke-width': '2.5' });
+            addEl('circle', { cx: x + rw, cy: y + rh/2, r: 4, fill: '#0f172a' });
+            const oBadge = addEl('rect', { x: x + rw + 18, y: y + rh/2 + 10, width: 92, height: 26, rx: 6, fill: '#fee2e2', stroke: '#dc2626', 'stroke-width': '1.5' });
+            const oTxt = addEl('text', { x: x + rw + 64, y: y + rh/2 + 27, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '12', 'font-weight': 'bold' });
+            oTxt.textContent = `R = ${R.toFixed(2)} m`;
+        }
+
+        // Mulakan pengiraan semasa halaman dibuka
+        window.onload = function () {
+            calculateAll();
+        };
+    </script>
+</body>
+</html>
+```
